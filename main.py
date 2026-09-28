@@ -19,7 +19,6 @@ def home():
 
 @app.post("/webhook")
 async def webhook(request: Request):
-    # Support secret via header, query parameter (?secret=...), or JSON body
     secret_header = request.headers.get("X-Webhook-Secret")
     secret_query = request.query_params.get("secret")
     data = await request.json()
