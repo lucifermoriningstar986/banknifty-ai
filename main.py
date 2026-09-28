@@ -19,12 +19,16 @@ def home():
 
 @app.post("/webhook")
 async def webhook(request: Request):
-    secret = request.headers.get("X-Webhook-Secret")
-
-    if WEBHOOK_SECRET and secret != WEBHOOK_SECRET:
-        raise HTTPException(status_code=401)
-
+    # Support secret via header, query parameter (?secret=...), or JSON body
+    secret_header = request.headers.get("X-Webhook-Secret")
+    secret_query = request.query_params.get("secret")
     data = await request.json()
+    secret_body = data.get("secret")
+
+    provided_secret = secret_header or secret_query or secret_body
+
+    if WEBHOOK_SECRET and provided_secret != WEBHOOK_SECRET:
+        raise HTTPException(status_code=401, detail="Unauthorized")
 
     message = f"""
 🚨 BANK NIFTY ALERT
