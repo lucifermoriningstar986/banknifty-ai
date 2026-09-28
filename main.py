@@ -12,51 +12,48 @@ WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET")
 @app.get("/")
 def home():
     return {
-            "status": "online",
-                    "service": "Bank Nifty AI Alert"
-                        }
+        "status": "online",
+        "service": "Bank Nifty AI Alert"
+    }
 
 
-                        @app.post("/webhook")
-                        async def webhook(request: Request):
+@app.post("/webhook")
+async def webhook(request: Request):
+    secret = request.headers.get("X-Webhook-Secret")
 
-                            secret = request.headers.get("X-Webhook-Secret")
+    if WEBHOOK_SECRET and secret != WEBHOOK_SECRET:
+        raise HTTPException(status_code=401)
 
-                                if WEBHOOK_SECRET and secret != WEBHOOK_SECRET:
-                                        raise HTTPException(status_code=401)
+    data = await request.json()
 
-                                            data = await request.json()
+    message = f"""
+🚨 BANK NIFTY ALERT
 
-                                                message = f"""
-                                                🚨 BANK NIFTY ALERT
+Symbol: {data.get("symbol", "N/A")}
+Timeframe: {data.get("timeframe", "N/A")}
+Price: {data.get("price", "N/A")}
 
-                                                Symbol: {data.get("symbol", "N/A")}
-                                                Timeframe: {data.get("timeframe", "N/A")}
-                                                Price: {data.get("price", "N/A")}
+Signal:
+{data.get("signal", "N/A")}
 
-                                                Signal:
-                                                {data.get("signal", "N/A")}
+Message:
+{data.get("message", "N/A")}
+"""
 
-                                                Message:
-                                                {data.get("message", "N/A")}
-                                                """
+    telegram_url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
 
-                                                    telegram_url = (
-                                                            f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-                                                                )
+    response = requests.post(
+        telegram_url,
+        json={
+            "chat_id": TELEGRAM_CHAT_ID,
+            "text": message
+        },
+        timeout=5
+    )
 
-                                                                    response = requests.post(
-                                                                            telegram_url,
-                                                                                    json={
-                                                                                                "chat_id": TELEGRAM_CHAT_ID,
-                                                                                                            "text": message
-                                                                                                                    },
-                                                                                                                            timeout=5
-                                                                                                                                )
+    response.raise_for_status()
 
-                                                                                                                                    response.raise_for_status()
-
-                                                                                                                                        return {
-                                                                                                                                                "status": "received",
-                                                                                                                                                        "telegram": "sent"
-                                                                                                                                                            }
+    return {
+        "status": "received",
+        "telegram": "sent"
+    }
